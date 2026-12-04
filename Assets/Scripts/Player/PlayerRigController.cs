@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.UI;
 using UnityEngine.XR;
 using GahyeonCon.Audio;
@@ -55,6 +56,7 @@ namespace GahyeonCon.Player
         private bool _isXrActive;
         private bool _vrRecentered;
         private Vector3 _vrOriginOffset;
+        private TrackedPoseDriver _hmdPoseDriver;
         private float _lastShotTime;
         private Vector3 _blasterBaseLocalPos;
         private Vector3 _leftHandBasePos;
@@ -76,6 +78,26 @@ namespace GahyeonCon.Player
             {
                 playerCamera = GetComponentInChildren<Camera>();
             }
+            EnsureHmdPoseDriver();
+        }
+
+        private void EnsureHmdPoseDriver()
+        {
+            if (playerCamera == null) return;
+            _hmdPoseDriver = playerCamera.GetComponent<TrackedPoseDriver>();
+            if (_hmdPoseDriver == null)
+            {
+                _hmdPoseDriver = playerCamera.gameObject.AddComponent<TrackedPoseDriver>();
+                _hmdPoseDriver.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition;
+                _hmdPoseDriver.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender;
+                var posAct = new InputAction("HMD_Position", InputActionType.Value, "<XRHMD>/centerEyePosition");
+                var rotAct = new InputAction("HMD_Rotation", InputActionType.Value, "<XRHMD>/centerEyeRotation");
+                posAct.Enable();
+                rotAct.Enable();
+                _hmdPoseDriver.positionInput = new InputActionProperty(posAct);
+                _hmdPoseDriver.rotationInput = new InputActionProperty(rotAct);
+            }
+            _hmdPoseDriver.enabled = XRSettings.isDeviceActive;
         }
 
         private void Start()
@@ -161,6 +183,8 @@ namespace GahyeonCon.Player
 
         private void UpdateVrTransforms()
         {
+            if (_hmdPoseDriver != null) _hmdPoseDriver.enabled = _isXrActive;
+
             if (!_isXrActive)
             {
                 if (cameraOffset != null) cameraOffset.localPosition = new Vector3(0f, 1.6f, 0f);
@@ -168,6 +192,7 @@ namespace GahyeonCon.Player
                 return;
             }
 
+            // Use TrackedPoseDriver for Main Camera; read XRNode states for recentering and hands
             InputTracking.GetNodeStates(_nodeStates);
             foreach (var node in _nodeStates)
             {
@@ -175,7 +200,6 @@ namespace GahyeonCon.Player
                 {
                     if (node.TryGetPosition(out Vector3 headPos))
                     {
-                        // Auto-recenter horizontal Guardian offset on first valid XR frame so player always spawns inside the elevator
                         if (!_vrRecentered && headPos.sqrMagnitude > 0.0001f)
                         {
                             _vrOriginOffset = new Vector3(headPos.x, 0f, headPos.z);
@@ -187,11 +211,7 @@ namespace GahyeonCon.Player
                             float yOffset = (headPos.y > 0.4f) ? 0f : 1.6f;
                             cameraOffset.localPosition = new Vector3(-_vrOriginOffset.x, yOffset, -_vrOriginOffset.z);
                         }
-
-                        playerCamera.transform.localPosition = headPos;
                     }
-                    if (node.TryGetRotation(out Quaternion headRot))
-                        playerCamera.transform.localRotation = headRot;
                 }
                 else if (node.nodeType == XRNode.LeftHand && leftHandAnchor != null)
                 {
