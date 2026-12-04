@@ -87,15 +87,21 @@ namespace GahyeonCon.Player
             _hmdPoseDriver = playerCamera.GetComponent<TrackedPoseDriver>();
             if (_hmdPoseDriver == null)
             {
+                bool wasActive = playerCamera.gameObject.activeSelf;
+                playerCamera.gameObject.SetActive(false);
+
                 _hmdPoseDriver = playerCamera.gameObject.AddComponent<TrackedPoseDriver>();
                 _hmdPoseDriver.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition;
                 _hmdPoseDriver.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender;
+
                 var posAct = new InputAction("HMD_Position", InputActionType.Value, "<XRHMD>/centerEyePosition");
                 var rotAct = new InputAction("HMD_Rotation", InputActionType.Value, "<XRHMD>/centerEyeRotation");
                 posAct.Enable();
                 rotAct.Enable();
                 _hmdPoseDriver.positionInput = new InputActionProperty(posAct);
                 _hmdPoseDriver.rotationInput = new InputActionProperty(rotAct);
+
+                playerCamera.gameObject.SetActive(wasActive);
             }
             _hmdPoseDriver.enabled = XRSettings.isDeviceActive;
         }
@@ -242,6 +248,21 @@ namespace GahyeonCon.Player
             if (cameraOffset == null || playerCamera == null) return;
 
             Vector3 camLocal = playerCamera.transform.localPosition;
+
+            // Fallback to XRNode.Head if TrackedPoseDriver hasn't updated localPosition yet
+            if (camLocal.sqrMagnitude < 0.0001f)
+            {
+                InputTracking.GetNodeStates(_nodeStates);
+                foreach (var node in _nodeStates)
+                {
+                    if (node.nodeType == XRNode.Head && node.TryGetPosition(out Vector3 headPos))
+                    {
+                        camLocal = headPos;
+                        break;
+                    }
+                }
+            }
+
             bool inElevatorWait = GameManager.Instance == null
                 || GameManager.Instance.CurrentState == GameState.Title
                 || GameManager.Instance.CurrentState == GameState.ElevatorRiding;
