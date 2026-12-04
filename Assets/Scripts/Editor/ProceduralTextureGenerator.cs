@@ -156,6 +156,30 @@ namespace GahyeonCon.Editor
             return SaveTexture(tex, path);
         }
 
+        public static Texture2D GetOrCreateVignetteTexture()
+        {
+            string path = $"{TexturesDir}/SprintSealVignette.png";
+            if (File.Exists(path)) return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+
+            int size = 256;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float half = size * 0.5f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x - half) / half;
+                    float ny = (y - half) / half;
+                    float dist = Mathf.Sqrt(nx * nx + ny * ny);
+                    float edge = Mathf.SmoothStep(0.55f, 1.18f, dist);
+                    // Icy blue-purple slow/seal tint at edges, fully transparent center
+                    tex.SetPixel(x, y, new Color(0.25f, 0.45f, 0.95f, edge * 0.78f));
+                }
+            }
+            return SaveTexture(tex, path);
+        }
+
         private static Texture2D SaveTexture(Texture2D tex, string path)
         {
             string dir = Path.GetDirectoryName(path);

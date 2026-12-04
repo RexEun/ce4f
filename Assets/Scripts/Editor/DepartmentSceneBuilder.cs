@@ -862,6 +862,21 @@ namespace GahyeonCon.Editor
             hudRt.offsetMin = Vector2.zero;
             hudRt.offsetMax = Vector2.zero;
 
+            // Sprint-Sealed Slow Vignette Overlay (behind HUD elements)
+            GameObject sealOverlayObj = new GameObject("SprintSealOverlay", typeof(RectTransform));
+            sealOverlayObj.transform.SetParent(hudPanel.transform, false);
+            RawImage sealImg = sealOverlayObj.AddComponent<RawImage>();
+            sealImg.texture = ProceduralTextureGenerator.GetOrCreateVignetteTexture();
+            sealImg.raycastTarget = false;
+            CanvasGroup sealGroup = sealOverlayObj.AddComponent<CanvasGroup>();
+            sealGroup.blocksRaycasts = false;
+            RectTransform sealRt = sealOverlayObj.GetComponent<RectTransform>();
+            sealRt.anchorMin = Vector2.zero;
+            sealRt.anchorMax = Vector2.one;
+            sealRt.offsetMin = Vector2.zero;
+            sealRt.offsetMax = Vector2.zero;
+            sealOverlayObj.SetActive(false);
+
             // 1. Top-Left Compact Box: Score, Knock Count, Time
             GameObject topLeftBox = new GameObject("TopLeft_InfoBox");
             topLeftBox.transform.SetParent(hudPanel.transform, false);
@@ -1010,7 +1025,7 @@ namespace GahyeonCon.Editor
             CreateUiText(restartBtnObj.transform, "RestartLabel", "다시 하기 (R)", 26, Vector2.zero, new Vector2(240f, 56f), Color.white);
 
             HUDController hud = canvasObj.AddComponent<HUDController>();
-            hud.SetReferences(canvas, hudPanel, scoreTxt, timeTxt, statusTxt, objGroup, objBannerTxt, promptTxt, promptBackdrop, crosshairObj, hitmarkerObj, popupTxt, popupGroup, partImages, partLabels, rearviewPanel, rvRawImg, rearviewCam, resultPanel, resTitle, resDetail, restartBtn);
+            hud.SetReferences(canvas, hudPanel, scoreTxt, timeTxt, statusTxt, objGroup, objBannerTxt, promptTxt, promptBackdrop, crosshairObj, hitmarkerObj, popupTxt, popupGroup, sealGroup, partImages, partLabels, rearviewPanel, rvRawImg, rearviewCam, resultPanel, resTitle, resDetail, restartBtn);
             return hud;
         }
 

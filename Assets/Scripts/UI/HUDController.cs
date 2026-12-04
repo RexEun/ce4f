@@ -30,6 +30,7 @@ namespace GahyeonCon.UI
         [SerializeField] private GameObject hitmarkerObj;
         [SerializeField] private TextMeshProUGUI scorePopupText;
         [SerializeField] private CanvasGroup scorePopupGroup;
+        [SerializeField] private CanvasGroup sprintSealOverlayGroup;
 
         [Header("Descender Part Slots")]
         [SerializeField] private Image[] partSlotImages;
@@ -80,6 +81,7 @@ namespace GahyeonCon.UI
             GameObject hitmarker,
             TextMeshProUGUI popupText,
             CanvasGroup popupGroup,
+            CanvasGroup sealOverlayGroup,
             Image[] partImages,
             TextMeshProUGUI[] partLabels,
             GameObject rearviewRoot,
@@ -103,6 +105,7 @@ namespace GahyeonCon.UI
             hitmarkerObj = hitmarker;
             scorePopupText = popupText;
             scorePopupGroup = popupGroup;
+            sprintSealOverlayGroup = sealOverlayGroup;
             partSlotImages = partImages;
             partSlotLabels = partLabels;
             rearviewPanel = rearviewRoot;
@@ -134,6 +137,7 @@ namespace GahyeonCon.UI
 
             if (hitmarkerObj != null) hitmarkerObj.SetActive(false);
             if (scorePopupGroup != null) scorePopupGroup.gameObject.SetActive(false);
+            if (sprintSealOverlayGroup != null) sprintSealOverlayGroup.gameObject.SetActive(false);
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnScoreFeedback += HandleScoreFeedback;
@@ -283,6 +287,16 @@ namespace GahyeonCon.UI
                 else
                 {
                     statusText.gameObject.SetActive(false);
+                }
+            }
+
+            if (sprintSealOverlayGroup != null)
+            {
+                bool sealedNow = gm.IsSprintSealed;
+                sprintSealOverlayGroup.gameObject.SetActive(sealedNow);
+                if (sealedNow)
+                {
+                    sprintSealOverlayGroup.alpha = 0.62f + 0.32f * (0.5f + 0.5f * Mathf.Sin(Time.time * 4.5f));
                 }
             }
 
