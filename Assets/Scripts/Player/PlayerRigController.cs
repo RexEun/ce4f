@@ -24,8 +24,8 @@ namespace GahyeonCon.Player
         [SerializeField] private float sprintMultiplier = 1.35f;
         [SerializeField] private float gravity = -18f;
         [SerializeField] private float mouseSensitivity = 0.14f;
-        [SerializeField] private float vrTurnSpeed = 120f;
-        [SerializeField] private bool vrSnapTurn = true;
+        [SerializeField] private float vrTurnSpeed = 110f;
+        [SerializeField] private bool vrSnapTurn = false;
         [SerializeField] private float vrSnapAngle = 45f;
         [SerializeField] private float vrHandPitchOffset = 58f;
 
