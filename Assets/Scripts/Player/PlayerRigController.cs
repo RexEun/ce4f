@@ -27,6 +27,7 @@ namespace GahyeonCon.Player
         [SerializeField] private float vrTurnSpeed = 120f;
         [SerializeField] private bool vrSnapTurn = true;
         [SerializeField] private float vrSnapAngle = 45f;
+        [SerializeField] private float vrHandPitchOffset = 58f;
 
         [Header("Interaction & Shooting")]
         [SerializeField] private float interactDistance = 3.2f;
@@ -219,14 +220,14 @@ namespace GahyeonCon.Player
                     if (node.TryGetPosition(out Vector3 lPos))
                         leftHandAnchor.localPosition = lPos;
                     if (node.TryGetRotation(out Quaternion lRot))
-                        leftHandAnchor.localRotation = lRot;
+                        leftHandAnchor.localRotation = lRot * Quaternion.Euler(vrHandPitchOffset, 0f, 0f);
                 }
                 else if (node.nodeType == XRNode.RightHand && rightHandAnchor != null)
                 {
                     if (node.TryGetPosition(out Vector3 handPos))
                         rightHandAnchor.localPosition = handPos;
                     if (node.TryGetRotation(out Quaternion handRot))
-                        rightHandAnchor.localRotation = handRot;
+                        rightHandAnchor.localRotation = handRot * Quaternion.Euler(vrHandPitchOffset, 0f, 0f);
                 }
             }
 
