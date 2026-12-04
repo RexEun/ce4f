@@ -970,15 +970,14 @@ namespace GahyeonCon.Editor
             crosshairObj.GetComponent<RectTransform>().sizeDelta = new Vector2(8f, 8f);
 
             // Hitmarker (X around crosshair)
-            GameObject hitmarkerObj = new GameObject("Hitmarker");
+            GameObject hitmarkerObj = new GameObject("Hitmarker", typeof(RectTransform));
             hitmarkerObj.transform.SetParent(hudPanel.transform, false);
-            hitmarkerObj.GetComponent<RectTransform>();
             TextMeshProUGUI hmTxt = CreateUiText(hitmarkerObj.transform, "HM_Text", "×", 38, Vector2.zero, new Vector2(60f, 60f), new Color(1f, 0.3f, 0.25f));
             hmTxt.fontStyle = FontStyles.Bold;
             hitmarkerObj.SetActive(false);
 
             // Floating Score Popup above crosshair
-            GameObject popupObj = new GameObject("ScorePopup");
+            GameObject popupObj = new GameObject("ScorePopup", typeof(RectTransform));
             popupObj.transform.SetParent(hudPanel.transform, false);
             CanvasGroup popupGroup = popupObj.AddComponent<CanvasGroup>();
             RectTransform popupRt = popupObj.GetComponent<RectTransform>();
