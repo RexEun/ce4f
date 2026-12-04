@@ -192,28 +192,13 @@ namespace GahyeonCon.Player
                 return;
             }
 
-            // Use TrackedPoseDriver for Main Camera; read XRNode states for recentering and hands
+            RecenterCameraOffset();
+
+            // Update Left & Right hand anchors
             InputTracking.GetNodeStates(_nodeStates);
             foreach (var node in _nodeStates)
             {
-                if (node.nodeType == XRNode.Head && playerCamera != null)
-                {
-                    if (node.TryGetPosition(out Vector3 headPos))
-                    {
-                        if (!_vrRecentered && headPos.sqrMagnitude > 0.0001f)
-                        {
-                            _vrOriginOffset = new Vector3(headPos.x, 0f, headPos.z);
-                            _vrRecentered = true;
-                        }
-
-                        if (cameraOffset != null)
-                        {
-                            float yOffset = (headPos.y > 0.4f) ? 0f : 1.6f;
-                            cameraOffset.localPosition = new Vector3(-_vrOriginOffset.x, yOffset, -_vrOriginOffset.z);
-                        }
-                    }
-                }
-                else if (node.nodeType == XRNode.LeftHand && leftHandAnchor != null)
+                if (node.nodeType == XRNode.LeftHand && leftHandAnchor != null)
                 {
                     if (node.TryGetPosition(out Vector3 lPos))
                         leftHandAnchor.localPosition = lPos;
@@ -242,6 +227,34 @@ namespace GahyeonCon.Player
                 vrPointerLine.SetPosition(0, origin);
                 vrPointerLine.SetPosition(1, origin + dir * dist);
             }
+        }
+
+        private void LateUpdate()
+        {
+            if (_isXrActive)
+            {
+                RecenterCameraOffset();
+            }
+        }
+
+        private void RecenterCameraOffset()
+        {
+            if (cameraOffset == null || playerCamera == null) return;
+
+            Vector3 camLocal = playerCamera.transform.localPosition;
+            bool inElevatorWait = GameManager.Instance == null
+                || GameManager.Instance.CurrentState == GameState.Title
+                || GameManager.Instance.CurrentState == GameState.ElevatorRiding;
+
+            // Continuously recenter while in Title/ElevatorRiding so putting on the headset never teleports outside the elevator
+            if (inElevatorWait || (!_vrRecentered && camLocal.sqrMagnitude > 0.0001f))
+            {
+                _vrOriginOffset = new Vector3(camLocal.x, 0f, camLocal.z);
+                if (camLocal.sqrMagnitude > 0.0001f) _vrRecentered = true;
+            }
+
+            float yOffset = (camLocal.y > 0.4f) ? 0f : 1.6f;
+            cameraOffset.localPosition = new Vector3(-_vrOriginOffset.x, yOffset, -_vrOriginOffset.z);
         }
 
         private void HandleDesktopCursorToggle()
