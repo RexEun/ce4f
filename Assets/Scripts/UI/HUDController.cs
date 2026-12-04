@@ -58,7 +58,8 @@ namespace GahyeonCon.UI
 
         [Header("VR World-Space HUD")]
         [SerializeField] private Canvas rootCanvas;
-        [SerializeField] private float vrHudDistance = 1.65f;
+        [SerializeField] private float vrHudDistance = 1.45f;
+        [SerializeField] private float vrHudScale = 0.00185f;
 
         private PlayerRigController _playerRig;
         private RenderTexture _rearviewRt;
@@ -235,8 +236,8 @@ namespace GahyeonCon.UI
                     rootCanvas.renderMode = RenderMode.WorldSpace;
                     RectTransform rt = rootCanvas.GetComponent<RectTransform>();
                     if (rt != null) rt.sizeDelta = new Vector2(1280f, 720f);
-                    rootCanvas.transform.localScale = Vector3.one * 0.0011f;
                 }
+                rootCanvas.transform.localScale = Vector3.one * vrHudScale;
 
                 // Freeze canvas in place on Victory/GameOver so VR players can easily aim at RestartButton
                 bool isResultScreen = GameManager.Instance != null &&
