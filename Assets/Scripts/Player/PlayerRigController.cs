@@ -257,15 +257,24 @@ namespace GahyeonCon.Player
         {
             if (playerCamera == null) return;
 
+            // Keep VR eye height natural (Floor mode already includes real height, so CameraOffset.y = 0)
+            if (cameraOffset != null)
+            {
+                float headLocalY = playerCamera.transform.localPosition.y;
+                float targetOffsetY = (headLocalY > 0.5f) ? 0f : 1.35f;
+                cameraOffset.localPosition = new Vector3(0f, targetOffsetY, 0f);
+            }
+
             bool inElevatorWait = GameManager.Instance == null
                 || GameManager.Instance.CurrentState == GameState.Title
                 || GameManager.Instance.CurrentState == GameState.ElevatorRiding;
 
             if (inElevatorWait && _xrOrigin != null)
             {
-                // Keep player's actual HMD eyes inside the elevator during Title/ElevatorRiding
-                Vector3 desiredEyePos = new Vector3(_spawnWorldPos.x, 1.6f, _spawnWorldPos.z);
+                // Keep player's HMD horizontally centered inside the elevator without changing Rig Y
+                Vector3 desiredEyePos = new Vector3(_spawnWorldPos.x, playerCamera.transform.position.y, _spawnWorldPos.z);
                 _xrOrigin.MoveCameraToWorldLocation(desiredEyePos);
+                transform.position = new Vector3(transform.position.x, _spawnWorldPos.y, transform.position.z);
 
                 if (!_vrLogged)
                 {

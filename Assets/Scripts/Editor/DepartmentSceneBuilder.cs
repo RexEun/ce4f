@@ -801,7 +801,7 @@ namespace GahyeonCon.Editor
             xrOrigin.CameraFloorOffsetObject = camOffset;
             xrOrigin.Camera = cam;
             xrOrigin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Floor;
-            xrOrigin.CameraYOffset = 1.6f;
+            xrOrigin.CameraYOffset = 0f;
 
             // Rearview Mirror Camera attached behind player's head
             GameObject rearCamObj = new GameObject("RearviewCamera");
