@@ -53,6 +53,8 @@ namespace GahyeonCon.Player
         private bool _wasVrPrimaryPressed;
         private bool _wasVrSnapTurned;
         private bool _isXrActive;
+        private bool _vrRecentered;
+        private Vector3 _vrOriginOffset;
         private float _lastShotTime;
         private Vector3 _blasterBaseLocalPos;
         private Vector3 _leftHandBasePos;
@@ -166,16 +168,28 @@ namespace GahyeonCon.Player
                 return;
             }
 
-            // In VR (Floor-level tracking), XRNode.Head already includes the player's real standing height
-            if (cameraOffset != null) cameraOffset.localPosition = Vector3.zero;
-
             InputTracking.GetNodeStates(_nodeStates);
             foreach (var node in _nodeStates)
             {
                 if (node.nodeType == XRNode.Head && playerCamera != null)
                 {
                     if (node.TryGetPosition(out Vector3 headPos))
+                    {
+                        // Auto-recenter horizontal Guardian offset on first valid XR frame so player always spawns inside the elevator
+                        if (!_vrRecentered && headPos.sqrMagnitude > 0.0001f)
+                        {
+                            _vrOriginOffset = new Vector3(headPos.x, 0f, headPos.z);
+                            _vrRecentered = true;
+                        }
+
+                        if (cameraOffset != null)
+                        {
+                            float yOffset = (headPos.y > 0.4f) ? 0f : 1.6f;
+                            cameraOffset.localPosition = new Vector3(-_vrOriginOffset.x, yOffset, -_vrOriginOffset.z);
+                        }
+
                         playerCamera.transform.localPosition = headPos;
+                    }
                     if (node.TryGetRotation(out Quaternion headRot))
                         playerCamera.transform.localRotation = headRot;
                 }
