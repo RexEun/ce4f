@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unity 3D 맵 JSON 좌표 검증기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+        }
+
+        /* SVG 인터랙션 스타일 */
+        .map-item {
+            cursor: pointer;
+            transition: filter 0.12s ease, stroke-width 0.12s ease;
+        }
+
+        .map-item:hover {
+            filter: brightness(0.95);
+        }
+
+        .map-item.selected rect {
+            stroke: #2563eb !important;
+            stroke-width: 0.55 !important;
+        }
+
+        .map-item text {
+            pointer-events: none;
+            user-select: none;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 상단 컨트롤 바 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 타이틀 -->
+            <div class="flex items-center gap-2.5">
+                <div
+                    class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm">
+                    3D
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+                        Unity 3D 맵 JSON 좌표 검증기
+                    </h1>
+                    <p class="text-xs text-slate-500">
+                        비율 100:68 · 원점 좌측 하단 (x=0, z=0) → SVG 자동 변환
+                    </p>
+                </div>
+            </div>
+
+            <!-- 스케일 & 토글 컨트롤 -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <!-- mapScale 조절 -->
+                <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+                    <label for="scaleSlider" class="text-xs font-semibold text-slate-600 whitespace-nowrap">
+                        mapScale
+                    </label>
+                    <input id="scaleSlider" type="range" min="0.1" max="2.0" step="0.05" value="0.5"
+                        class="w-20 sm:w-24 accent-blue-600 cursor-pointer" />
+                    <input id="scaleNumber" type="number" min="0.1" max="2.0" step="0.05" value="0.5"
+                        class="w-14 text-xs font-mono font-semibold text-center bg-white border border-slate-300 rounded px-1 py-0.5 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+
+                <!-- 복도 강조 토글 -->
+                <button id="btnHighlightCorridor" type="button"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-1.5">
+                    <span id="dotCorridor" class="w-2.5 h-2.5 rounded-full bg-slate-300 border border-slate-400"></span>
+                    복도 영역 강조
+                </button>
+
+                <!-- 그리드 토글 -->
+                <button id="btnToggleGrid" type="button"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors flex items-center gap-1.5">
+                    <span id="dotGrid" class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                    좌표 그리드
+                </button>
+
+                <!-- JSON 편집기 토글 -->
+                <button id="btnToggleEditor" type="button"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+                    JSON 편집기 열기
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 영역 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-4 flex flex-col lg:flex-row gap-4">
+
+        <!-- 좌측: SVG 도면 뷰어 + 하단 인스펙터 -->
+        <div class="flex-1 flex flex-col gap-4 min-w-0">
+
+            <!-- SVG 컨테이너 카드 -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-col gap-3">
+                <!-- 범례 및 전체 치수 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-sm border border-[#7f7f7f]" style="background:#e2efd9;"></span>
+                            실험실 (lab)
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-sm border border-[#7f7f7f]" style="background:#fff2cc;"></span>
+                            연구실/사무실 (office)
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-sm border border-[#7f7f7f]" style="background:#e8e8e8;"></span>
+                            공용/시설 (utility)
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-sm border border-slate-400 bg-white"></span>
+                            통로/복도 (corridor)
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-sm border border-slate-400 bg-slate-300"></span>
+                            맵 외부 (Void)
+                        </span>
+                    </div>
+                    <div id="totalSizeBadge"
+                        class="font-mono font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md">
+                        전체 크기: 50.0m × 34.0m
+                    </div>
+                </div>
+
+                <!-- SVG 캔버스 -->
+                <div
+                    class="w-full rounded-lg overflow-hidden border border-slate-300 bg-slate-200 flex items-center justify-center">
+                    <svg id="floorplanSvg" viewBox="-6 -4 110 78" class="w-full h-auto block max-h-[65vh]"
+                        xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <!-- 맵 외부(Void) 빗금 패턴 -->
+                            <pattern id="voidHatch" width="2.2" height="2.2" patternUnits="userSpaceOnUse"
+                                patternTransform="rotate(45)">
+                                <rect width="2.2" height="2.2" fill="#cbd5e1" />
+                                <line x1="0" y1="0" x2="0" y2="2.2" stroke="#94a3b8" stroke-width="0.45" />
+                            </pattern>
+                        </defs>
+                        <!-- 동적 렌더링 그룹 -->
+                        <g id="layerVoid"></g>
+                        <g id="layerCorridors"></g>
+                        <g id="layerRooms"></g>
+                        <g id="layerGrid"></g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- 하단 인스펙터 패널 -->
+            <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-sm font-bold text-slate-900">선택/호버 영역 인스펙터</h2>
+                        <span id="pinBadge"
+                            class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                            고정됨 (클릭 해제)
+                        </span>
+                    </div>
+                    <span class="text-xs text-slate-400">
+                        방이나 복도에 마우스를 올리거나 클릭해 Unity 좌표를 확인하세요.
+                    </span>
+                </div>
+
+                <div id="inspectorContent" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <!-- 기본 안내 상태 -->
+                    <div
+                        class="sm:col-span-2 lg:col-span-4 py-4 text-center text-slate-400 bg-slate-50 rounded-lg border border-dashed border-slate-200">
+                        도면 위의 방 또는 통로를 선택하면 상세 좌표와 Unity 중심 피벗(Center Pivot)이 표시됩니다.
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 우측: 접이식 JSON 편집기 패널 -->
+        <aside id="jsonEditorPanel"
+            class="hidden w-full lg:w-96 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">JSON 데이터 편집기</h2>
+                    <p class="text-[11px] text-slate-500">수정 후 [적용]을 누르면 도면에 즉시 반영됩니다.</p>
+                </div>
+                <button id="btnCloseEditor" type="button"
+                    class="text-slate-400 hover:text-slate-700 text-lg leading-none px-1" title="닫기">
+                    &times;
+                </button>
+            </div>
+
+            <!-- 에러/알림 배너 -->
+            <div id="editorMessage" class="hidden px-4 py-2 text-xs font-medium"></div>
+
+            <div class="p-3 flex-1 flex flex-col gap-2">
+                <textarea id="jsonTextarea" spellcheck="false"
+                    class="w-full flex-1 min-h-[360px] lg:min-h-[480px] font-mono text-xs bg-slate-900 text-slate-100 p-3 rounded-lg border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"></textarea>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <button id="btnApplyJson" type="button"
+                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 px-3 rounded-lg transition-colors">
+                        적용 (Apply)
+                    </button>
+                    <button id="btnCopyJson" type="button"
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold py-2 px-3 rounded-lg transition-colors">
+                        JSON 복사
+                    </button>
+                    <button id="btnResetJson" type="button"
+                        class="bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 text-xs font-semibold py-2 px-3 rounded-lg transition-colors">
+                        초기화
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. 초기 맵 JSON 데이터 (Unity 3D 좌측 하단 원점 기준, 100 x 68)
+        // =========================================================================
+        const DEFAULT_MAP_DATA = {
+            "meta": {
+                "aspectRatio": "100:68",
+                "totalWidth": 100.0,
+                "totalDepth": 68.0,
+                "origin": "bottom-left (x=0, z=0)"
+            },
+            "rooms": [
+                { "id": "top_left_empty", "name": "미지정 공간(좌상단)", "type": "utility", "x": 0.0, "z": 51.0, "w": 15.9, "d": 13.3 },
+                { "id": "applied_stat", "name": "응용통계학과 사무실", "type": "utility", "x": 15.9, "z": 51.0, "w": 13.3, "d": 13.3 },
+                { "id": "elevator", "name": "엘리베이터", "type": "utility", "x": 29.2, "z": 47.2, "w": 9.4, "d": 3.8 },
+                { "id": "stairs_center", "name": "계단(중앙)", "type": "utility", "x": 29.2, "z": 38.2, "w": 9.4, "d": 9.0 },
+                { "id": "lounge", "name": "쉼터", "type": "office", "x": 29.2, "z": 31.4, "w": 5.8, "d": 6.8 },
+                { "id": "storage", "name": "창고", "type": "office", "x": 35.0, "z": 31.4, "w": 3.6, "d": 6.8 },
+                { "id": "ai_lab", "name": "인공지능 실험실 (S405)", "type": "lab", "x": 1.0, "z": 31.4, "w": 14.5, "d": 13.3 },
+                { "id": "ce_office", "name": "컴퓨터공학과 사무실", "type": "office", "x": 38.6, "z": 31.4, "w": 14.1, "d": 13.3 },
+                { "id": "graphics_lab", "name": "그래픽스 실험실 (S406)", "type": "lab", "x": 52.7, "z": 31.4, "w": 24.8, "d": 13.3 },
+                { "id": "sw_lab", "name": "소프트웨어 실습실 (S412)", "type": "lab", "x": 77.5, "z": 31.4, "w": 13.0, "d": 13.3 },
+                { "id": "restroom", "name": "화장실", "type": "utility", "x": 90.5, "z": 31.4, "w": 9.3, "d": 13.3 },
+                { "id": "prof_empty_1", "name": "빈 연구실 1", "type": "office", "x": 1.0, "z": 12.5, "w": 7.15, "d": 13.3 },
+                { "id": "prof_kim", "name": "김진석 교수님 연구실", "type": "office", "x": 8.15, "z": 12.5, "w": 7.15, "d": 13.3 },
+                { "id": "prof_oh", "name": "오승현 교수님 연구실", "type": "office", "x": 15.3, "z": 12.5, "w": 7.15, "d": 13.3 },
+                { "id": "prof_do", "name": "도재수 교수님 연구실", "type": "office", "x": 22.45, "z": 12.5, "w": 7.15, "d": 13.3 },
+                { "id": "prof_park", "name": "박소현 교수님 연구실", "type": "office", "x": 29.6, "z": 12.5, "w": 7.15, "d": 13.3 },
+                { "id": "prof_empty_2", "name": "빈 연구실 2", "type": "office", "x": 36.75, "z": 12.5, "w": 7.15, "d": 13.3 },
+                { "id": "prof_empty_3", "name": "빈 연구실 3", "type": "office", "x": 43.9, "z": 12.5, "w": 7.15, "d": 13.3 },
+                { "id": "prof_empty_4", "name": "빈 연구실 4", "type": "office", "x": 51.05, "z": 12.5, "w": 7.15, "d": 13.3 },
+                { "id": "micro_lab", "name": "마이크로 실험실 (S407)", "type": "lab", "x": 58.2, "z": 12.5, "w": 24.0, "d": 13.3 },
+                { "id": "stairs_right", "name": "계단(우측)", "type": "utility", "x": 87.1, "z": 20.3, "w": 12.7, "d": 5.5 },
+                { "id": "emille_hall", "name": "에밀레홀 (S402)", "type": "lab", "x": 64.5, "z": 1.1, "w": 24.0, "d": 11.4 },
+                { "id": "logic_lab", "name": "논리회로실 (S409)", "type": "lab", "x": 88.5, "z": 1.1, "w": 11.3, "d": 11.4 }
+            ],
+            "corridors": [
+                { "id": "corridor_main_horizontal", "name": "중앙 가로 주복도", "x": 1.0, "z": 25.8, "w": 98.8, "d": 5.6 },
+                { "id": "corridor_left_vertical", "name": "좌측 세로 홀(엘리베이터 앞)", "x": 15.5, "z": 31.4, "w": 13.7, "d": 19.6 },
+                { "id": "corridor_left_upper", "name": "인공지능 실험실 위 통로", "x": 0.0, "z": 44.7, "w": 15.5, "d": 6.3 },
+                { "id": "corridor_right_vertical", "name": "우측 세로 통로(마이크로실 옆)", "x": 82.2, "z": 12.5, "w": 4.9, "d": 13.3 },
+                { "id": "corridor_right_lower", "name": "우측 계단 아래 통로", "x": 87.1, "z": 12.5, "w": 12.7, "d": 7.8 }
+            ]
+        };
+
+        // =========================================================================
+        // 2. 애플리케이션 상태
+        // =========================================================================
+        const state = {
+            data: JSON.parse(JSON.stringify(DEFAULT_MAP_DATA)),
+            mapScale: 0.5,
+            highlightCorridor: false,
+            showGrid: true,
+            editorOpen: false,
+            pinnedItem: null,   // 클릭으로 고정된 아이템
+            hoveredItem: null   // 현재 호버 중인 아이템
+        };
+
+        // 방 타입별 색상 매핑
+        const ROOM_COLORS = {
+            lab: "#e2efd9",
+            office: "#fff2cc",
+            utility: "#e8e8e8",
+            corridor: "#ffffff"
+        };
+
+        const SVG_NS = "http://www.w3.org/2000/svg";
+
+        // DOM 요소 참조
+        const elSvg = document.getElementById("floorplanSvg");
+        const layerVoid = document.getElementById("layerVoid");
+        const layerCorridors = document.getElementById("layerCorridors");
+        const layerRooms = document.getElementById("layerRooms");
+        const layerGrid = document.getElementById("layerGrid");
+
+        const scaleSlider = document.getElementById("scaleSlider");
+        const scaleNumber = document.getElementById("scaleNumber");
+        const totalSizeBadge = document.getElementById("totalSizeBadge");
+        const btnHighlightCorridor = document.getElementById("btnHighlightCorridor");
+        const dotCorridor = document.getElementById("dotCorridor");
+        const btnToggleGrid = document.getElementById("btnToggleGrid");
+        const dotGrid = document.getElementById("dotGrid");
+        const btnToggleEditor = document.getElementById("btnToggleEditor");
+        const btnCloseEditor = document.getElementById("btnCloseEditor");
+        const jsonEditorPanel = document.getElementById("jsonEditorPanel");
+        const jsonTextarea = document.getElementById("jsonTextarea");
+        const editorMessage = document.getElementById("editorMessage");
+        const btnApplyJson = document.getElementById("btnApplyJson");
+        const btnCopyJson = document.getElementById("btnCopyJson");
+        const btnResetJson = document.getElementById("btnResetJson");
+        const inspectorContent = document.getElementById("inspectorContent");
+        const pinBadge = document.getElementById("pinBadge");
+
+        // =========================================================================
+        // 3. SVG 요소 생성 헬퍼 & 텍스트 줄바꿈 계산
+        // =========================================================================
+        function createSvgEl(tag, attrs = {}) {
+            const el = document.createElementNS(SVG_NS, tag);
+            for (const [k, v] of Object.entries(attrs)) {
+                el.setAttribute(k, v);
+            }
+            return el;
+        }
+
+        /**
+         * 좁은 방(예: 폭 7.15 교수 연구실, 폭 3.6 창고)에서도 한글 방 이름이
+         * 넘치지 않도록 공백/괄호 기준으로 스마트하게 줄바꿈하고 폰트 크기를 조절합니다.
+         */
+        function wrapRoomLabel(name, w, d) {
+            if (!name) return { lines: [], fontSize: 1.5 };
+
+            // 공백 기준으로 1차 분리
+            let tokens = name.split(/\s+/);
+            let lines = [];
+
+            // 폭이 좁으면 단어마다 줄바꿈, 넓으면 적절히 합치기
+            const maxCharsPerLine = Math.max(2, Math.floor(w / 1.8));
+            let current = "";
+            for (const token of tokens) {
+                if (!current) {
+                    current = token;
+                } else if ((current + " " + token).length <= maxCharsPerLine) {
+                    current += " " + token;
+                } else {
+                    lines.push(current);
+                    current = token;
+                }
+            }
+            if (current) lines.push(current);
+
+            // 가장 긴 줄 기준으로 폰트 크기 계산
+            const maxLen = Math.max(...lines.map(l => l.length), 1);
+            const fontByWidth = (w * 0.84) / (maxLen * 0.82);
+            const fontByHeight = (d * 0.72) / (lines.length * 1.25);
+            const fontSize = Math.max(1.05, Math.min(2.3, fontByWidth, fontByHeight));
+
+            return { lines, fontSize };
+        }
+
+        // =========================================================================
+        // 4. 메인 렌더링 함수 (Unity 좌하단 원점 -> SVG 좌상단 원점 변환)
+        // =========================================================================
+        function renderMap() {
+            const meta = state.data.meta || { totalWidth: 100, totalDepth: 68 };
+            const totalW = Number(meta.totalWidth) || 100;
+            const totalD = Number(meta.totalDepth) || 68;
+
+            // ViewBox 설정 (축 눈금 공간 확보)
+            if (state.showGrid) {
+                elSvg.setAttribute("viewBox", `-6 -4 ${totalW + 10} ${totalD + 10}`);
+            } else {
+                elSvg.setAttribute("viewBox", `-1 -1 ${totalW + 2} ${totalD + 2}`);
+            }
+
+            // 전체 치수 배지 업데이트
+            const scaledW = (totalW * state.mapScale).toFixed(1);
+            const scaledD = (totalD * state.mapScale).toFixed(1);
+            totalSizeBadge.textContent = `전체 크기: ${scaledW}m × ${scaledD}m (×${state.mapScale})`;
+
+            // 기존 레이어 초기화
+            layerVoid.innerHTML = "";
+            layerCorridors.innerHTML = "";
+            layerRooms.innerHTML = "";
+            layerGrid.innerHTML = "";
+
+            // 1) Void 배경 (맵 전체 바운딩 박스)
+            const voidRect = createSvgEl("rect", {
+                x: 0,
+                y: 0,
+                width: totalW,
+                height: totalD,
+                fill: "url(#voidHatch)",
+                stroke: "#64748b",
+                "stroke-width": 0.35
+            });
+            layerVoid.appendChild(voidRect);
+
+            // 2) 통로(Corridors) 렌더링
+            const corridors = Array.isArray(state.data.corridors) ? state.data.corridors : [];
+            corridors.forEach(item => {
+                const svgX = item.x;
+                const svgY = totalD - (item.z + item.d); // 핵심 좌표 변환
+
+                const g = createSvgEl("g", {
+                    class: "map-item",
+                    "data-id": item.id
+                });
+                if (state.pinnedItem && state.pinnedItem.id === item.id) {
+                    g.classList.add("selected");
+                }
+
+                const rect = createSvgEl("rect", {
+                    x: svgX,
+                    y: svgY,
+                    width: item.w,
+                    height: item.d,
+                    fill: state.highlightCorridor ? "#e0f2fe" : "#ffffff",
+                    stroke: state.highlightCorridor ? "#0284c7" : "#cbd5e1",
+                    "stroke-width": state.highlightCorridor ? 0.35 : 0.15,
+                    "stroke-dasharray": state.highlightCorridor ? "1.2 0.8" : "none"
+                });
+                g.appendChild(rect);
+
+                // 복도 강조 모드일 때만 복도 이름 표시
+                if (state.highlightCorridor) {
+                    const { lines, fontSize } = wrapRoomLabel(item.name, item.w, item.d);
+                    const textEl = createSvgEl("text", {
+                        x: svgX + item.w / 2,
+                        y: svgY + item.d / 2,
+                        "text-anchor": "middle",
+                        "dominant-baseline": "central",
+                        "font-size": Math.min(fontSize, 1.8),
+                        "font-weight": "600",
+                        fill: "#0369a1"
+                    });
+                    const lineHeight = Math.min(fontSize, 1.8) * 1.2;
+                    const startY = svgY + item.d / 2 - ((lines.length - 1) * lineHeight) / 2;
+                    lines.forEach((line, idx) => {
+                        const tspan = createSvgEl("tspan", {
+                            x: svgX + item.w / 2,
+                            y: startY + idx * lineHeight
+                        });
+                        tspan.textContent = line;
+                        textEl.appendChild(tspan);
+                    });
+                    g.appendChild(textEl);
+                }
+
+                attachItemEvents(g, { ...item, category: "corridor", type: "corridor" });
+                layerCorridors.appendChild(g);
+            });
+
+            // 3) 방(Rooms) 렌더링
+            const rooms = Array.isArray(state.data.rooms) ? state.data.rooms : [];
+            rooms.forEach(item => {
+                const svgX = item.x;
+                const svgY = totalD - (item.z + item.d); // 핵심 좌표 변환
+
+                const g = createSvgEl("g", {
+                    class: "map-item",
+                    "data-id": item.id
+                });
+                if (state.pinnedItem && state.pinnedItem.id === item.id) {
+                    g.classList.add("selected");
+                }
+
+                const fillColor = ROOM_COLORS[item.type] || "#f1f5f9";
+                const rect = createSvgEl("rect", {
+                    x: svgX,
+                    y: svgY,
+                    width: item.w,
+                    height: item.d,
+                    fill: fillColor,
+                    stroke: "#7f7f7f",
+                    "stroke-width": 0.35
+                });
+                g.appendChild(rect);
+
+                // 방 이름 텍스트 (스마트 줄바꿈)
+                const { lines, fontSize } = wrapRoomLabel(item.name, item.w, item.d);
+                const textEl = createSvgEl("text", {
+                    x: svgX + item.w / 2,
+                    y: svgY + item.d / 2,
+                    "text-anchor": "middle",
+                    "dominant-baseline": "central",
+                    "font-size": fontSize,
+                    "font-weight": "600",
+                    fill: "#1e293b"
+                });
+                const lineHeight = fontSize * 1.22;
+                const startY = svgY + item.d / 2 - ((lines.length - 1) * lineHeight) / 2;
+
+                lines.forEach((line, idx) => {
+                    const tspan = createSvgEl("tspan", {
+                        x: svgX + item.w / 2,
+                        y: startY + idx * lineHeight
+                    });
+                    tspan.textContent = line;
+                    textEl.appendChild(tspan);
+                });
+                g.appendChild(textEl);
+
+                attachItemEvents(g, { ...item, category: "room" });
+                layerRooms.appendChild(g);
+            });
+
+            // 4) 좌표 그리드 및 축 눈금 렌더링
+            if (state.showGrid) {
+                renderGrid(totalW, totalD);
+            }
+
+            // 인스펙터 갱신
+            updateInspector();
+        }
+
+        function renderGrid(totalW, totalD) {
+            const step = 10;
+
+            // 세로선 (X축 눈금)
+            for (let x = 0; x <= totalW; x += step) {
+                layerGrid.appendChild(createSvgEl("line", {
+                    x1: x, y1: 0, x2: x, y2: totalD,
+                    stroke: "#334155",
+                    "stroke-width": 0.12,
+                    "stroke-opacity": 0.25,
+                    "pointer-events": "none"
+                }));
+
+                const label = createSvgEl("text", {
+                    x: x,
+                    y: totalD + 2.8,
+                    "text-anchor": "middle",
+                    "font-size": 1.8,
+                    fill: "#475569",
+                    "font-family": "monospace",
+                    "pointer-events": "none"
+                });
+                label.textContent = x;
+                layerGrid.appendChild(label);
+            }
+
+            // 가로선 (Z축 눈금: Unity 기준 아래가 0, 위가 totalD)
+            for (let z = 0; z <= totalD; z += step) {
+                const svgY = totalD - z;
+                layerGrid.appendChild(createSvgEl("line", {
+                    x1: 0, y1: svgY, x2: totalW, y2: svgY,
+                    stroke: "#334155",
+                    "stroke-width": 0.12,
+                    "stroke-opacity": 0.25,
+                    "pointer-events": "none"
+                }));
+
+                const label = createSvgEl("text", {
+                    x: -1.5,
+                    y: svgY + 0.6,
+                    "text-anchor": "end",
+                    "font-size": 1.8,
+                    fill: "#475569",
+                    "font-family": "monospace",
+                    "pointer-events": "none"
+                });
+                label.textContent = z;
+                layerGrid.appendChild(label);
+            }
+
+            // 축 제목
+            const xTitle = createSvgEl("text", {
+                x: totalW / 2,
+                y: totalD + 5.2,
+                "text-anchor": "middle",
+                "font-size": 1.8,
+                "font-weight": "700",
+                fill: "#0f172a",
+                "pointer-events": "none"
+            });
+            xTitle.textContent = "Unity X (서 → 동)";
+            layerGrid.appendChild(xTitle);
+
+            const zTitle = createSvgEl("text", {
+                x: -4.2,
+                y: totalD / 2,
+                "text-anchor": "middle",
+                "font-size": 1.8,
+                "font-weight": "700",
+                fill: "#0f172a",
+                transform: `rotate(-90 -4.2 ${totalD / 2})`,
+                "pointer-events": "none"
+            });
+            zTitle.textContent = "Unity Z (남 → 북)";
+            layerGrid.appendChild(zTitle);
+        }
+
+        // =========================================================================
+        // 5. 인터랙션 & 인스펙터 업데이트
+        // =========================================================================
+        function attachItemEvents(el, item) {
+            el.addEventListener("mouseenter", () => {
+                state.hoveredItem = item;
+                updateInspector();
+            });
+            el.addEventListener("mouseleave", () => {
+                state.hoveredItem = null;
+                updateInspector();
+            });
+            el.addEventListener("click", () => {
+                if (state.pinnedItem && state.pinnedItem.id === item.id) {
+                    state.pinnedItem = null;
+                } else {
+                    state.pinnedItem = item;
+                }
+                renderMap();
+            });
+        }
+
+        function updateInspector() {
+            const target = state.hoveredItem || state.pinnedItem;
+
+            if (state.pinnedItem) {
+                pinBadge.classList.remove("hidden");
+            } else {
+                pinBadge.classList.add("hidden");
+            }
+
+            if (!target) {
+                inspectorContent.innerHTML = `
+          <div class="sm:col-span-2 lg:col-span-4 py-4 text-center text-slate-400 bg-slate-50 rounded-lg border border-dashed border-slate-200">
+            도면 위의 방 또는 통로를 선택하면 상세 좌표와 Unity 중심 피벗(Center Pivot)이 표시됩니다.
+          </div>
+        `;
+                return;
+            }
+
+            const s = state.mapScale;
+            const cx = target.x + target.w / 2;
+            const cz = target.z + target.d / 2;
+
+            const scaledCx = (cx * s).toFixed(2);
+            const scaledCz = (cz * s).toFixed(2);
+            const scaledW = (target.w * s).toFixed(2);
+            const scaledD = (target.d * s).toFixed(2);
+
+            const typeLabelMap = {
+                lab: { text: "실험실 (lab)", cls: "bg-green-100 text-green-800" },
+                office: { text: "사무/연구실 (office)", cls: "bg-amber-100 text-amber-800" },
+                utility: { text: "공용/시설 (utility)", cls: "bg-slate-200 text-slate-800" },
+                corridor: { text: "통로/복도 (corridor)", cls: "bg-sky-100 text-sky-800" }
+            };
+            const badge = typeLabelMap[target.type] || { text: target.type, cls: "bg-slate-100 text-slate-700" };
+
+            inspectorContent.innerHTML = `
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <div class="text-[11px] text-slate-500 mb-1">이름 / ID / 타입</div>
+          <div class="font-bold text-slate-900 text-sm truncate" title="${target.name}">${target.name}</div>
+          <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+            <span class="font-mono text-[11px] text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded">${target.id}</span>
+            <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded ${badge.cls}">${badge.text}</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <div class="text-[11px] text-slate-500 mb-1">원본 JSON (좌하단 기준)</div>
+          <div class="font-mono text-slate-800 space-y-0.5">
+            <div>x: <strong>${target.x}</strong>, z: <strong>${target.z}</strong></div>
+            <div>w: <strong>${target.w}</strong>, d: <strong>${target.d}</strong></div>
+          </div>
+        </div>
+
+        <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3">
+          <div class="text-[11px] text-blue-700 font-semibold mb-1">Unity Center Pivot (x+w/2, z+d/2)</div>
+          <div class="font-mono text-slate-800 space-y-0.5">
+            <div>원본: (<strong>${cx.toFixed(2)}</strong>, <strong>${cz.toFixed(2)}</strong>)</div>
+            <div class="text-blue-700">실제(m): (<strong>${scaledCx}m</strong>, <strong>${scaledCz}m</strong>)</div>
+          </div>
+        </div>
+
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3">
+          <div class="text-[11px] text-emerald-700 font-semibold mb-1">Unity 스케일 크기 (×${s})</div>
+          <div class="font-mono text-slate-800 space-y-0.5">
+            <div>가로(X): <strong>${scaledW}m</strong></div>
+            <div>세로(Z): <strong>${scaledD}m</strong></div>
+          </div>
+        </div>
+      `;
+        }
+
+        // =========================================================================
+        // 6. 컨트롤 이벤트 바인딩
+        // =========================================================================
+        function setScale(val) {
+            const num = parseFloat(val);
+            if (isNaN(num) || num < 0.1 || num > 2.0) return;
+            state.mapScale = num;
+            scaleSlider.value = num;
+            scaleNumber.value = num;
+            renderMap();
+        }
+
+        scaleSlider.addEventListener("input", e => setScale(e.target.value));
+        scaleNumber.addEventListener("change", e => setScale(e.target.value));
+
+        btnHighlightCorridor.addEventListener("click", () => {
+            state.highlightCorridor = !state.highlightCorridor;
+            if (state.highlightCorridor) {
+                btnHighlightCorridor.className = "px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors flex items-center gap-1.5";
+                dotCorridor.className = "w-2.5 h-2.5 rounded-full bg-sky-500";
+            } else {
+                btnHighlightCorridor.className = "px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-1.5";
+                dotCorridor.className = "w-2.5 h-2.5 rounded-full bg-slate-300 border border-slate-400";
+            }
+            renderMap();
+        });
+
+        btnToggleGrid.addEventListener("click", () => {
+            state.showGrid = !state.showGrid;
+            if (state.showGrid) {
+                btnToggleGrid.className = "px-3 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors flex items-center gap-1.5";
+                dotGrid.className = "w-2.5 h-2.5 rounded-full bg-blue-600";
+            } else {
+                btnToggleGrid.className = "px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-1.5";
+                dotGrid.className = "w-2.5 h-2.5 rounded-full bg-slate-300 border border-slate-400";
+            }
+            renderMap();
+        });
+
+        function toggleEditor(forceState) {
+            state.editorOpen = typeof forceState === "boolean" ? forceState : !state.editorOpen;
+            if (state.editorOpen) {
+                jsonEditorPanel.classList.remove("hidden");
+                btnToggleEditor.textContent = "JSON 편집기 닫기";
+                jsonTextarea.value = JSON.stringify(state.data, null, 2);
+                hideEditorMessage();
+            } else {
+                jsonEditorPanel.classList.add("hidden");
+                btnToggleEditor.textContent = "JSON 편집기 열기";
+            }
+        }
+
+        btnToggleEditor.addEventListener("click", () => toggleEditor());
+        btnCloseEditor.addEventListener("click", () => toggleEditor(false));
+
+        function showEditorMessage(text, isError = false) {
+            editorMessage.textContent = text;
+            editorMessage.className = isError
+                ? "px-4 py-2 text-xs font-medium bg-red-50 text-red-700 border-b border-red-200"
+                : "px-4 py-2 text-xs font-medium bg-emerald-50 text-emerald-700 border-b border-emerald-200";
+        }
+
+        function hideEditorMessage() {
+            editorMessage.className = "hidden";
+        }
+
+        btnApplyJson.addEventListener("click", () => {
+            try {
+                const parsed = JSON.parse(jsonTextarea.value);
+                if (!parsed.rooms || !parsed.corridors) {
+                    throw new Error("'rooms'와 'corridors' 배열이 필요합니다.");
+                }
+                state.data = parsed;
+                state.pinnedItem = null;
+                state.hoveredItem = null;
+                renderMap();
+                showEditorMessage("JSON이 성공적으로 적용되었습니다.", false);
+            } catch (err) {
+                showEditorMessage("JSON 파싱 오류: " + err.message, true);
+            }
+        });
+
+        btnResetJson.addEventListener("click", () => {
+            state.data = JSON.parse(JSON.stringify(DEFAULT_MAP_DATA));
+            state.pinnedItem = null;
+            jsonTextarea.value = JSON.stringify(state.data, null, 2);
+            renderMap();
+            showEditorMessage("기본 JSON 데이터로 초기화되었습니다.", false);
+        });
+
+        btnCopyJson.addEventListener("click", () => {
+            jsonTextarea.select();
+            try {
+                document.execCommand("copy");
+                showEditorMessage("클립보드에 JSON이 복사되었습니다.", false);
+            } catch (err) {
+                showEditorMessage("복사에 실패했습니다. 직접 선택해 복사해 주세요.", true);
+            }
+        });
+
+        // 초기 렌더링
+        renderMap();
+    </script>
+</body>
+
+</html>

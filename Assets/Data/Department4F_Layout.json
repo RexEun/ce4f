@@ -1,0 +1,233 @@
+{
+  "meta": {
+    "aspectRatio": "100:68",
+    "totalWidth": 100.0,
+    "totalDepth": 68.0,
+    "origin": "bottom-left (x=0, z=0)"
+  },
+  "rooms": [
+    {
+      "id": "applied_stat",
+      "name": "응용통계학과 사무실",
+      "type": "utility",
+      "x": 15.9,
+      "z": 51.0,
+      "w": 13.3,
+      "d": 13.3
+    },
+    {
+      "id": "elevator",
+      "name": "엘리베이터",
+      "type": "utility",
+      "x": 29.2,
+      "z": 45.6,
+      "w": 9.4,
+      "d": 5.4
+    },
+    {
+      "id": "stairs_center",
+      "name": "계단(중앙)",
+      "type": "utility",
+      "x": 29.2,
+      "z": 38.2,
+      "w": 9.4,
+      "d": 7.4
+    },
+    {
+      "id": "lounge",
+      "name": "쉼터",
+      "type": "office",
+      "x": 29.2,
+      "z": 31.4,
+      "w": 5.8,
+      "d": 6.8
+    },
+    {
+      "id": "storage",
+      "name": "창고",
+      "type": "office",
+      "x": 35.0,
+      "z": 31.4,
+      "w": 3.6,
+      "d": 6.8
+    },
+    {
+      "id": "ce_office",
+      "name": "컴퓨터공학과 사무실",
+      "type": "office",
+      "x": 38.6,
+      "z": 31.4,
+      "w": 14.1,
+      "d": 13.3
+    },
+    {
+      "id": "graphics_lab",
+      "name": "그래픽스 실험실 (S406)",
+      "type": "lab",
+      "x": 52.7,
+      "z": 31.4,
+      "w": 24.8,
+      "d": 13.3
+    },
+    {
+      "id": "sw_lab",
+      "name": "소프트웨어 실습실 (S412)",
+      "type": "lab",
+      "x": 77.5,
+      "z": 31.4,
+      "w": 13.0,
+      "d": 13.3
+    },
+    {
+      "id": "restroom",
+      "name": "화장실",
+      "type": "utility",
+      "x": 90.5,
+      "z": 31.4,
+      "w": 9.3,
+      "d": 13.3
+    },
+    {
+      "id": "prof_empty_1",
+      "name": "빈 연구실 1",
+      "type": "office",
+      "x": 1.0,
+      "z": 12.5,
+      "w": 7.15,
+      "d": 13.3
+    },
+    {
+      "id": "prof_kim",
+      "name": "K 교수님 연구실",
+      "type": "office",
+      "x": 8.15,
+      "z": 12.5,
+      "w": 7.15,
+      "d": 13.3
+    },
+    {
+      "id": "prof_oh",
+      "name": "O 교수님 연구실",
+      "type": "office",
+      "x": 15.3,
+      "z": 12.5,
+      "w": 7.15,
+      "d": 13.3
+    },
+    {
+      "id": "prof_do",
+      "name": "D 교수님 연구실",
+      "type": "office",
+      "x": 22.45,
+      "z": 12.5,
+      "w": 7.15,
+      "d": 13.3
+    },
+    {
+      "id": "prof_park",
+      "name": "P 교수님 연구실",
+      "type": "office",
+      "x": 29.6,
+      "z": 12.5,
+      "w": 7.15,
+      "d": 13.3
+    },
+    {
+      "id": "prof_empty_2",
+      "name": "빈 연구실 2",
+      "type": "office",
+      "x": 36.75,
+      "z": 12.5,
+      "w": 7.15,
+      "d": 13.3
+    },
+    {
+      "id": "prof_empty_3",
+      "name": "빈 연구실 3",
+      "type": "office",
+      "x": 43.9,
+      "z": 12.5,
+      "w": 7.15,
+      "d": 13.3
+    },
+    {
+      "id": "prof_empty_4",
+      "name": "빈 연구실 4",
+      "type": "office",
+      "x": 51.05,
+      "z": 12.5,
+      "w": 7.15,
+      "d": 13.3
+    },
+    {
+      "id": "micro_lab",
+      "name": "마이크로 실험실 (S407)",
+      "type": "lab",
+      "x": 58.2,
+      "z": 12.5,
+      "w": 24.0,
+      "d": 13.3
+    },
+    {
+      "id": "stairs_right",
+      "name": "계단(우측)",
+      "type": "utility",
+      "x": 87.1,
+      "z": 20.3,
+      "w": 12.7,
+      "d": 5.5
+    },
+    {
+      "id": "emille_hall",
+      "name": "에밀레홀 (S402)",
+      "type": "lab",
+      "x": 64.5,
+      "z": 1.1,
+      "w": 24.0,
+      "d": 11.4
+    },
+    {
+      "id": "logic_lab",
+      "name": "논리회로실 (S409)",
+      "type": "lab",
+      "x": 88.5,
+      "z": 1.1,
+      "w": 11.3,
+      "d": 11.4
+    }
+  ],
+  "corridors": [
+    {
+      "id": "corridor_main_horizontal",
+      "name": "중앙 가로 주복도",
+      "x": 1.0,
+      "z": 25.8,
+      "w": 98.8,
+      "d": 5.6
+    },
+    {
+      "id": "corridor_left_vertical",
+      "name": "좌측 세로 홀(엘리베이터 앞)",
+      "x": 15.5,
+      "z": 31.4,
+      "w": 13.7,
+      "d": 19.6
+    },
+    {
+      "id": "corridor_right_vertical",
+      "name": "우측 세로 통로(마이크로실 옆)",
+      "x": 82.2,
+      "z": 12.5,
+      "w": 4.9,
+      "d": 13.3
+    },
+    {
+      "id": "corridor_right_lower",
+      "name": "우측 계단 아래 통로",
+      "x": 87.1,
+      "z": 12.5,
+      "w": 12.7,
+      "d": 7.8
+    }
+  ]
+}
