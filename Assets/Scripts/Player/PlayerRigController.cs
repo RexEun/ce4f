@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
@@ -54,8 +55,10 @@ namespace GahyeonCon.Player
         private bool _wasVrPrimaryPressed;
         private bool _wasVrSnapTurned;
         private bool _isXrActive;
-        private bool _vrRecentered;
-        private Vector3 _vrOriginOffset;
+        private bool _vrLogged;
+        private Vector3 _spawnWorldPos;
+        private Vector3 _spawnWorldForward;
+        private XROrigin _xrOrigin;
         private TrackedPoseDriver _hmdPoseDriver;
         private float _lastShotTime;
         private Vector3 _blasterBaseLocalPos;
@@ -74,6 +77,9 @@ namespace GahyeonCon.Player
         private void Awake()
         {
             _cc = GetComponent<CharacterController>();
+            _xrOrigin = GetComponent<XROrigin>();
+            _spawnWorldPos = transform.position;
+            _spawnWorldForward = transform.forward;
             if (playerCamera == null)
             {
                 playerCamera = GetComponentInChildren<Camera>();
@@ -94,8 +100,12 @@ namespace GahyeonCon.Player
                 _hmdPoseDriver.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition;
                 _hmdPoseDriver.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender;
 
-                var posAct = new InputAction("HMD_Position", InputActionType.Value, "<XRHMD>/centerEyePosition");
-                var rotAct = new InputAction("HMD_Rotation", InputActionType.Value, "<XRHMD>/centerEyeRotation");
+                var posAct = new InputAction("HMD_Position", InputActionType.Value);
+                posAct.AddBinding("<XRHMD>/centerEyePosition");
+                posAct.AddBinding("<XRHMD>/devicePosition");
+                var rotAct = new InputAction("HMD_Rotation", InputActionType.Value);
+                rotAct.AddBinding("<XRHMD>/centerEyeRotation");
+                rotAct.AddBinding("<XRHMD>/deviceRotation");
                 posAct.Enable();
                 rotAct.Enable();
                 _hmdPoseDriver.positionInput = new InputActionProperty(posAct);
@@ -245,37 +255,25 @@ namespace GahyeonCon.Player
 
         private void RecenterCameraOffset()
         {
-            if (cameraOffset == null || playerCamera == null) return;
-
-            Vector3 camLocal = playerCamera.transform.localPosition;
-
-            // Fallback to XRNode.Head if TrackedPoseDriver hasn't updated localPosition yet
-            if (camLocal.sqrMagnitude < 0.0001f)
-            {
-                InputTracking.GetNodeStates(_nodeStates);
-                foreach (var node in _nodeStates)
-                {
-                    if (node.nodeType == XRNode.Head && node.TryGetPosition(out Vector3 headPos))
-                    {
-                        camLocal = headPos;
-                        break;
-                    }
-                }
-            }
+            if (playerCamera == null) return;
 
             bool inElevatorWait = GameManager.Instance == null
                 || GameManager.Instance.CurrentState == GameState.Title
                 || GameManager.Instance.CurrentState == GameState.ElevatorRiding;
 
-            // Continuously recenter while in Title/ElevatorRiding so putting on the headset never teleports outside the elevator
-            if (inElevatorWait || (!_vrRecentered && camLocal.sqrMagnitude > 0.0001f))
+            if (inElevatorWait && _xrOrigin != null)
             {
-                _vrOriginOffset = new Vector3(camLocal.x, 0f, camLocal.z);
-                if (camLocal.sqrMagnitude > 0.0001f) _vrRecentered = true;
-            }
+                // Keep player's actual HMD eyes inside the elevator during Title/ElevatorRiding
+                Vector3 desiredEyePos = new Vector3(_spawnWorldPos.x, 1.6f, _spawnWorldPos.z);
+                _xrOrigin.MoveCameraToWorldLocation(desiredEyePos);
 
-            float yOffset = (camLocal.y > 0.4f) ? 0f : 1.6f;
-            cameraOffset.localPosition = new Vector3(-_vrOriginOffset.x, yOffset, -_vrOriginOffset.z);
+                if (!_vrLogged)
+                {
+                    _xrOrigin.MatchOriginUpCameraForward(Vector3.up, _spawnWorldForward);
+                    _vrLogged = true;
+                    Debug.Log($"[VR Ready] Device={XRSettings.loadedDeviceName}, Rig={transform.position}, Cam={playerCamera.transform.position}");
+                }
+            }
         }
 
         private void HandleDesktopCursorToggle()

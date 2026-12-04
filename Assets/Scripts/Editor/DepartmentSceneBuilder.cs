@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using Unity.AI.Navigation;
+using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -793,6 +794,14 @@ namespace GahyeonCon.Editor
             Camera cam = camObj.AddComponent<Camera>();
             cam.nearClipPlane = 0.05f;
             camObj.AddComponent<AudioListener>();
+
+            // Official XR Origin component for OpenXR / Meta Quest 2
+            XROrigin xrOrigin = rigObj.AddComponent<XROrigin>();
+            xrOrigin.Origin = rigObj;
+            xrOrigin.CameraFloorOffsetObject = camOffset;
+            xrOrigin.Camera = cam;
+            xrOrigin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Floor;
+            xrOrigin.CameraYOffset = 1.6f;
 
             // Rearview Mirror Camera attached behind player's head
             GameObject rearCamObj = new GameObject("RearviewCamera");
